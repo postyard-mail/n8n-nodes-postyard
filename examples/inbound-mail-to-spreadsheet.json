@@ -1,0 +1,242 @@
+{
+	"name": "Postyard: inbound mail to a spreadsheet row",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Inbound mail to a spreadsheet row\n\nEvery new message outside Junk becomes a row in Google Sheets, and is then marked handled in Postyard. It stays unread.\n\n**Set up**\n1. Copy the Production URL of **Postyard Trigger**. In the Postyard app, under Agents & API > Webhooks, add an endpoint with it for `message.received`. Paste its signing secret in a Postyard Webhook API credential.\n2. Set the trigger's **Mailbox IDs** (`MAILBOX_ID`).\n3. Add your Postyard API and Google Sheets credentials. The Postyard key needs the *Read and draft* preset.\n4. Make a sheet with the columns `Received`, `From`, `Subject`, `Preview` and `Message ID`, and choose it in **Append Row** (`SPREADSHEET_ID`).\n\n**Remove Duplicates** drops events that Postyard delivers again. **Append Row** writes values as raw text, so a subject such as `=IMPORTXML(...)` never becomes a formula.",
+				"width": 460,
+				"height": 460
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-520, -120],
+			"id": "b1000000-0000-4000-8000-000000000001",
+			"name": "Read Me"
+		},
+		{
+			"parameters": {
+				"webhookMode": "manual",
+				"events": ["message.received"],
+				"mailboxFilter": "MAILBOX_ID"
+			},
+			"type": "n8n-nodes-postyard.postyardTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"id": "b1000000-0000-4000-8000-000000000002",
+			"name": "Postyard Trigger"
+		},
+		{
+			"parameters": {
+				"operation": "removeItemsSeenInPreviousExecutions",
+				"logic": "removeItemsWithAlreadySeenKeyValues",
+				"dedupeValue": "={{ $json.id }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.removeDuplicates",
+			"typeVersion": 2,
+			"position": [240, 0],
+			"id": "b1000000-0000-4000-8000-000000000005",
+			"name": "Remove Duplicates"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "get",
+				"messageId": "={{ $json.data.message_id }}",
+				"simplify": true
+			},
+			"type": "n8n-nodes-postyard.postyard",
+			"typeVersion": 1,
+			"position": [460, 0],
+			"id": "b1000000-0000-4000-8000-000000000006",
+			"name": "Get Message"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "b1000000-0000-4000-8000-0000000000c2",
+							"leftValue": "={{ $json.folder }}",
+							"rightValue": "junk",
+							"operator": {
+								"type": "string",
+								"operation": "notEquals"
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 2.2,
+			"position": [680, 0],
+			"id": "b1000000-0000-4000-8000-000000000007",
+			"name": "Skip Junk"
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "SPREADSHEET_ID"
+				},
+				"sheetName": {
+					"__rl": true,
+					"mode": "name",
+					"value": "Sheet1"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"Received": "={{ $json.received_at }}",
+						"From": "={{ $json.from }}",
+						"Subject": "={{ $json.subject }}",
+						"Preview": "={{ $('Postyard Trigger').item.json.data.preview }}",
+						"Message ID": "={{ $json.id }}"
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Received",
+							"displayName": "Received",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "From",
+							"displayName": "From",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Subject",
+							"displayName": "Subject",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Preview",
+							"displayName": "Preview",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Message ID",
+							"displayName": "Message ID",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": true
+				},
+				"options": {
+					"cellFormat": "RAW"
+				}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [900, 0],
+			"id": "b1000000-0000-4000-8000-000000000003",
+			"name": "Append Row"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "markHandled",
+				"messageId": "={{ $('Postyard Trigger').item.json.data.message_id }}",
+				"handled": true
+			},
+			"type": "n8n-nodes-postyard.postyard",
+			"typeVersion": 1,
+			"position": [1140, 0],
+			"id": "b1000000-0000-4000-8000-000000000004",
+			"name": "Mark Handled"
+		}
+	],
+	"connections": {
+		"Postyard Trigger": {
+			"main": [
+				[
+					{
+						"node": "Remove Duplicates",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Remove Duplicates": {
+			"main": [
+				[
+					{
+						"node": "Get Message",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get Message": {
+			"main": [
+				[
+					{
+						"node": "Skip Junk",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Skip Junk": {
+			"main": [
+				[
+					{
+						"node": "Append Row",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Append Row": {
+			"main": [
+				[
+					{
+						"node": "Mark Handled",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}

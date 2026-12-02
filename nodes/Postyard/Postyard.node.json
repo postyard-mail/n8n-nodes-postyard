@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-postyard.postyard",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Productivity"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://api.postyard.dev/llms.txt"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/postyard-mail/n8n-nodes-postyard"
+			}
+		]
+	}
+}
