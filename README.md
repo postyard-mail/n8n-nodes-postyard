@@ -15,7 +15,7 @@ n8n community nodes for [Postyard](https://postyard.dev), email hosting on your 
 
 ## Installation
 
-> **Status:** 0.1.0, the first version, on npm. Not verified by n8n yet.
+> **Status:** 0.1.1 on npm, published from GitHub with provenance. Not verified by n8n yet.
 
 Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation-and-management/) in the n8n documentation and install `n8n-nodes-postyard`.
 
